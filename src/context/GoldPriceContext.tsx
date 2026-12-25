@@ -9,14 +9,7 @@ import React, {
 import { supabase } from "@/lib/supabase";
 import { GoldRateSettings, PriceCalculation } from "@/lib/types";
 import { getGoldRateSettings } from "@/lib/database";
-
-// Standard Gold Purity Factors relative to 24K pure gold
-const PURITY: Record<number, number> = {
-  24: 1.0,
-  22: 0.9167,
-  20: 0.8333,
-  18: 0.75,
-};
+import { estimateOrnamentPrice } from "@/lib/pricing";
 
 interface GoldPriceContextType {
   rate22k: number;
@@ -27,7 +20,7 @@ interface GoldPriceContextType {
   error: string | null;
   lastUpdated: Date | null;
   refreshRates: () => Promise<void>;
-  calculatePrice: (carats: number, weightGrams: number, makingCharge: number) => PriceCalculation;
+  calculatePrice: (carats: number, weightGrams: number, makingCharge: number) => PriceCalculation | null;
 }
 
 const GoldPriceContext = createContext<GoldPriceContextType>({
@@ -39,7 +32,7 @@ const GoldPriceContext = createContext<GoldPriceContextType>({
   error: null,
   lastUpdated: null,
   refreshRates: async () => {},
-  calculatePrice: () => ({ effectiveRate: 0, estimatedPrice: 0, purityFactor: 1 }),
+  calculatePrice: () => null,
 });
 
 export function GoldPriceProvider({ children }: { children: React.ReactNode }) {
@@ -50,14 +43,11 @@ export function GoldPriceProvider({ children }: { children: React.ReactNode }) {
 
   const fetchRates = useCallback(async () => {
     try {
-      setError(null);
       const sets = await getGoldRateSettings();
-      if (sets) {
-        setSettings(sets);
-        if (sets.last_updated) {
-          setLastUpdated(new Date(sets.last_updated));
-        }
-      }
+      setSettings(sets);
+      const updated = sets?.last_updated ? new Date(sets.last_updated) : null;
+      setLastUpdated(updated && Number.isFinite(updated.getTime()) ? updated : null);
+      setError(sets ? null : "No gold rates have been set");
     } catch (err: unknown) {
       console.error("Failed to fetch gold rate settings:", err);
       const message = err instanceof Error ? err.message : "Failed to load gold rates";
@@ -107,36 +97,10 @@ export function GoldPriceProvider({ children }: { children: React.ReactNode }) {
 
   const effectiveRatePerGram = rate22k;
 
-  // Accurate Price Formula supporting both 22K and 24K
   const calculatePrice = useCallback(
-    (carats: number, weightGrams: number, makingCharge: number): PriceCalculation => {
-      let baseRate: number;
-      const purityFactor = PURITY[carats] ?? (carats / 24);
-
-      if (carats === 24 && rate24k > 0) {
-        baseRate = rate24k;
-      } else if (carats === 22 && rate22k > 0) {
-        baseRate = rate22k;
-      } else if (rate24k > 0) {
-        // Derive from 24K pure rate
-        baseRate = rate24k * purityFactor;
-      } else if (rate22k > 0) {
-        // Derive from 22K rate
-        baseRate = (rate22k / (22 / 24)) * purityFactor;
-      } else {
-        baseRate = 0;
-      }
-
-      const rateWithMaking = baseRate + (baseRate > 0 ? baseRate * (makingCharge / 100) : 0);
-      const estimatedPrice = Math.round(rateWithMaking * weightGrams * 1.05);
-
-      return {
-        effectiveRate: carats === 24 && rate24k > 0 ? rate24k : rate22k,
-        estimatedPrice,
-        purityFactor,
-      };
-    },
-    [rate22k, rate24k]
+    (carats: number, weightGrams: number, makingCharge: number) =>
+      error ? null : estimateOrnamentPrice(rate22k, rate24k, carats, weightGrams, makingCharge),
+    [rate22k, rate24k, error]
   );
 
   return (

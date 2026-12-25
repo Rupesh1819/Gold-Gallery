@@ -1,11 +1,11 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import imageCompression from "browser-image-compression";
 import { supabase } from "@/lib/supabase";
 import {
   getOrnaments, addOrnament, deleteOrnament,
-  getGoldRateSettings, updateGoldRateSettings, updateOrnament
+  getGoldRateSettings, updateOrnament
 } from "@/lib/database";
 import { Ornament, GoldRateSettings } from "@/lib/types";
 import { useGoldPrice } from "@/context/GoldPriceContext";
@@ -14,7 +14,7 @@ import { Trash2, Pencil, X, Download, Search, CheckCircle2, AlertCircle, Clock }
 
 export default function AdminDashboard() {
   const [ornaments, setOrnaments] = useState<Ornament[]>([]);
-  const [settings, setSettings] = useState<GoldRateSettings>({ manual_rate: 15200, last_updated: new Date(), updated_by: "" });
+  const [settings, setSettings] = useState<GoldRateSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -39,6 +39,10 @@ export default function AdminDashboard() {
   const [makingCharge, setMakingCharge] = useState("12");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
+  const primaryFileInput = useRef<HTMLInputElement>(null);
+  const galleryFileInput = useRef<HTMLInputElement>(null);
   const [isLimited, setIsLimited] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -60,12 +64,10 @@ export default function AdminDashboard() {
     try {
       const [orns, sets] = await Promise.all([getOrnaments(), getGoldRateSettings()]);
       setOrnaments(orns);
-      if (sets) {
-        setSettings(sets);
-        const r22 = sets.manual_rate_22k || sets.manual_rate;
-        if (r22) setRate22kInput(r22.toString());
-        if (sets.manual_rate_24k) setRate24kInput(sets.manual_rate_24k.toString());
-      }
+      setSettings(sets);
+      const r22 = sets?.manual_rate_22k || sets?.manual_rate;
+      setRate22kInput(r22?.toString() ?? "");
+      setRate24kInput(sets?.manual_rate_24k?.toString() ?? "");
     } catch (err) {
       console.error("Failed to fetch dashboard data:", err);
     } finally {
@@ -87,7 +89,7 @@ export default function AdminDashboard() {
       return;
     }
     const val22 = parseFloat(trimmed22k);
-    if (isNaN(val22) || val22 <= 0) {
+    if (!Number.isFinite(val22) || val22 <= 0) {
       setPricingError("22K Gold Rate must be a valid positive number greater than 0.");
       return;
     }
@@ -97,7 +99,7 @@ export default function AdminDashboard() {
       return;
     }
     const val24 = parseFloat(trimmed24k);
-    if (isNaN(val24) || val24 <= 0) {
+    if (!Number.isFinite(val24) || val24 <= 0) {
       setPricingError("24K Gold Rate must be a valid positive number greater than 0.");
       return;
     }
@@ -109,38 +111,16 @@ export default function AdminDashboard() {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
 
-      let apiSuccess = false;
-      if (token) {
-        try {
-          const res = await fetch("/api/gold-rate", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ rate22k: val22, rate24k: val24 }),
-          });
+      if (!token) throw new Error("Your session expired. Sign in again to save gold rates.");
 
-          const resData = await res.json();
-          if (res.ok && resData.success) {
-            apiSuccess = true;
-          } else if (!res.ok && resData.error) {
-            throw new Error(resData.error);
-          }
-        } catch (fetchErr: unknown) {
-          console.warn("API route call failed, attempting direct database update:", fetchErr);
-        }
-      }
-
-      if (!apiSuccess) {
-        // Direct database update using authenticated Supabase client
-        await updateGoldRateSettings({
-          manual_rate: val22,
-          manual_rate_22k: val22,
-          manual_rate_24k: val24,
-          use_manual: true,
-          updated_by: sessionData.session?.user?.email || null,
-        });
+      const res = await fetch("/api/gold-rate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ rate22k: val22, rate24k: val24 }),
+      });
+      const saved = await res.json().catch(() => null);
+      if (!res.ok || !saved?.success) {
+        throw new Error(saved?.error || "Failed to update gold rates.");
       }
 
       await fetchData();
@@ -166,44 +146,76 @@ export default function AdminDashboard() {
     }
   };
 
+  const resetOrnamentForm = () => {
+    setEditingId(null);
+    setName("");
+    setDesc("");
+    setWeight("");
+    setImageFile(null);
+    setGalleryImages([]);
+    setGalleryFiles([]);
+    if (primaryFileInput.current) primaryFileInput.current.value = "";
+    if (galleryFileInput.current) galleryFileInput.current.value = "";
+  };
+
   const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!imageFile && !editingId) { showToast("Please select an image", "error"); return; }
+    if (galleryImages.length + galleryFiles.length > 2) {
+      showToast("Choose up to two additional photos.", "error");
+      return;
+    }
     setSubmitting(true);
 
-    try {
-      let imageUrl = editingId ? ornaments.find(o => o.id === editingId)?.imageUrl || "" : "";
+    const uploadedPaths: string[] = [];
+    let saveStarted = false;
+    const uploadPhoto = async (file: File) => {
+      const compressedFile = await imageCompression(file, {
+        maxSizeMB: 1, maxWidthOrHeight: 1024, useWebWorker: true,
+      });
+      const fileName = `${crypto.randomUUID()}_${compressedFile.name}`;
+      const bucket = supabase.storage.from("ornaments");
+      const { error } = await bucket.upload(fileName, compressedFile);
+      if (error) throw error;
+      uploadedPaths.push(fileName);
+      return bucket.getPublicUrl(fileName).data.publicUrl;
+    };
 
-      if (imageFile) {
-        const compressedFile = await imageCompression(imageFile, {
-          maxSizeMB: 1, maxWidthOrHeight: 1024, useWebWorker: true
-        });
-        const fileName = `${Date.now()}_${compressedFile.name}`;
-        const { error: uploadError } = await supabase.storage.from('ornaments').upload(fileName, compressedFile);
-        if (uploadError) throw uploadError;
-        const { data: publicUrlData } = supabase.storage.from('ornaments').getPublicUrl(fileName);
-        imageUrl = publicUrlData.publicUrl;
+    try {
+      const existing = editingId ? ornaments.find(item => item.id === editingId) : undefined;
+      if (editingId && !existing) throw new Error("This ornament is no longer available to edit.");
+      const imageUrl = imageFile ? await uploadPhoto(imageFile) : existing?.imageUrl;
+      if (!imageUrl) throw new Error("Select a primary photo before saving.");
+
+      const galleryImageUrls = [...galleryImages];
+      for (const file of galleryFiles) {
+        galleryImageUrls.push(await uploadPhoto(file));
       }
 
+      const galleryChanged = galleryFiles.length > 0 || galleryImages.length !== (existing?.galleryImageUrls?.length ?? 0);
       const payload = {
         name, description: desc, carats,
         weightGrams: parseFloat(weight), category, imageUrl,
-        inStock: true, isLimitedEdition: isLimited,
-        makingChargePercent: parseFloat(makingCharge)
+        isLimitedEdition: isLimited,
+        makingChargePercent: parseFloat(makingCharge),
+        ...(galleryChanged && { galleryImageUrls }),
       };
 
+      saveStarted = true;
       if (editingId) {
         await updateOrnament(editingId, payload);
       } else {
-        await addOrnament(payload);
+        await addOrnament({ ...payload, inStock: true });
       }
 
-      setEditingId(null);
-      setName(""); setDesc(""); setWeight(""); setImageFile(null);
+      resetOrnamentForm();
       await fetchData();
       showToast(`Ornament ${editingId ? "updated" : "added"} successfully!`, "success");
     } catch (err) {
       console.error(err);
+      if (!saveStarted && uploadedPaths.length > 0) {
+        await supabase.storage.from("ornaments").remove(uploadedPaths);
+      }
       showToast(`Failed to ${editingId ? "update" : "add"} ornament.`, "error");
     } finally {
       setSubmitting(false);
@@ -215,10 +227,12 @@ export default function AdminDashboard() {
     setWeight(o.weightGrams.toString()); setCarats(o.carats);
     setMakingCharge(o.makingChargePercent.toString()); setIsLimited(o.isLimitedEdition);
     setDesc(o.description); setImageFile(null);
+    setGalleryImages(o.galleryImageUrls ?? []);
+    setGalleryFiles([]);
+    if (primaryFileInput.current) primaryFileInput.current.value = "";
+    if (galleryFileInput.current) galleryFileInput.current.value = "";
     window.scrollTo({ top: document.getElementById('inventory')?.offsetTop || 0, behavior: 'smooth' });
   };
-
-  const cancelEdit = () => { setEditingId(null); setName(""); setDesc(""); setWeight(""); setImageFile(null); };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this item?")) return;
@@ -253,9 +267,10 @@ export default function AdminDashboard() {
   const totalItems = ornaments.length;
   const outOfStock = ornaments.filter(o => !o.inStock).length;
   const categories = new Set(ornaments.map(o => o.category));
-  const totalValue = ornaments.reduce((sum, o) => {
-    return sum + calculatePrice(o.carats, o.weightGrams, o.makingChargePercent).estimatedPrice;
-  }, 0);
+  const estimates = ornaments.map(o => calculatePrice(o.carats, o.weightGrams, o.makingChargePercent));
+  const totalValue = estimates.every(price => price !== null)
+    ? estimates.reduce((sum, price) => sum + price.estimatedPrice, 0)
+    : null;
 
   // Filtered inventory
   const searchedOrnaments = ornaments.filter(o =>
@@ -278,7 +293,7 @@ export default function AdminDashboard() {
             { label: "Total Items", value: totalItems },
             { label: "Categories", value: categories.size },
             { label: "Out of Stock", value: outOfStock },
-            { label: "Inventory Value", value: `₹${totalValue.toLocaleString("en-IN")}` },
+            { label: "Inventory Value", value: totalValue === null ? "Unavailable" : `₹${totalValue.toLocaleString("en-IN")}` },
           ].map(s => (
             <div key={s.label} className="stat-card">
               <div className="stat-value">{s.value}</div>
@@ -327,8 +342,8 @@ export default function AdminDashboard() {
                 <input
                   id="input-rate-22k"
                   type="number"
-                  step="1"
-                  min="1"
+                  step="0.01"
+                  min="0.01"
                   required
                   placeholder="e.g. 15200"
                   className="input-field"
@@ -350,8 +365,8 @@ export default function AdminDashboard() {
                 <input
                   id="input-rate-24k"
                   type="number"
-                  step="1"
-                  min="1"
+                  step="0.01"
+                  min="0.01"
                   required
                   placeholder="e.g. 16580"
                   className="input-field"
@@ -381,14 +396,14 @@ export default function AdminDashboard() {
           <div className="admin-pricing-meta">
             <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
               <Clock size={13} />
-              {settings.last_updated
+              {settings?.last_updated
                 ? `Last updated: ${new Date(settings.last_updated).toLocaleString("en-IN", {
                     dateStyle: "medium",
                     timeStyle: "short",
                   })}`
                 : "No saved timestamp"}
             </span>
-            {settings.updated_by && (
+            {settings?.updated_by && (
               <span>Updated by: {settings.updated_by}</span>
             )}
           </div>
@@ -436,8 +451,8 @@ export default function AdminDashboard() {
               <textarea required className="input-field" rows={3} value={desc} onChange={e => setDesc(e.target.value)} />
             </div>
             <div className="input-group" style={{ gridColumn: "1 / -1" }}>
-              <label className="input-label">Image {editingId && "(Leave empty to keep current)"}</label>
-              <input required={!editingId} type="file" accept="image/*" onChange={e => setImageFile(e.target.files?.[0] || null)} />
+              <label htmlFor="ornament-primary-photo" className="input-label">Primary photo {editingId && "(Leave empty to keep current)"}</label>
+              <input id="ornament-primary-photo" ref={primaryFileInput} required={!editingId} type="file" accept="image/*" onChange={e => setImageFile(e.target.files?.[0] || null)} />
               {imagePreview && (
                 <div className="image-preview">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -445,12 +460,36 @@ export default function AdminDashboard() {
                 </div>
               )}
             </div>
+            <div className="input-group" style={{ gridColumn: "1 / -1" }}>
+              <label htmlFor="ornament-gallery-photos" className="input-label">Additional photos (up to 2)</label>
+              <div className="product-gallery-thumbs">
+                {galleryImages.map((src, index) => (
+                  <button key={src} type="button" className="admin-gallery-photo" aria-label={`Remove additional photo ${index + 1}`}
+                    onClick={() => setGalleryImages(images => images.filter((_, photoIndex) => photoIndex !== index))}>
+                    <Image src={src} alt="" width={56} height={56} />
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+              <input id="ornament-gallery-photos" ref={galleryFileInput} type="file" accept="image/*" multiple
+                disabled={galleryImages.length === 2 || submitting}
+                onChange={event => {
+                  const files = Array.from(event.currentTarget.files ?? []);
+                  if (galleryImages.length + files.length > 2) {
+                    showToast("Choose up to two additional photos.", "error");
+                    event.currentTarget.value = "";
+                    setGalleryFiles([]);
+                    return;
+                  }
+                  setGalleryFiles(files);
+                }} />
+            </div>
             <div style={{ gridColumn: "1 / -1", display: "flex", gap: "16px" }}>
               <button type="submit" disabled={submitting} className="btn btn-primary">
                 {submitting ? "Saving..." : (editingId ? "Update Vault" : "Save to Vault")}
               </button>
               {editingId && (
-                <button type="button" onClick={cancelEdit} className="btn btn-secondary">Cancel Edit</button>
+                <button type="button" onClick={resetOrnamentForm} className="btn btn-secondary">Cancel Edit</button>
               )}
             </div>
           </form>

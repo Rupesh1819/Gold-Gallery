@@ -1,9 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-
-const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
+import { establishedYear, getWhatsAppUrl, storeDirectionsUrl } from "@/lib/store";
 
 export default function Footer() {
+  const whatsappUrl = getWhatsAppUrl();
   return (
     <footer className="footer">
       <div className="container">
@@ -15,17 +15,17 @@ export default function Footer() {
               <Image
                 src="/logo.png"
                 alt="Shete Jewellers"
-                width={160}
-                height={55}
+                width={172}
+                height={76}
                 style={{ objectFit: 'contain' }}
               />
             </Link>
             <p className="text-body-md" style={{ color: 'var(--color-outline-var)', marginBottom: 'var(--space-6)', maxWidth: '300px' }}>
-              Exquisite handcrafted gold jewelry. Celebrating luxury, purity, and bespoke artisanship since 1993.
+              Handcrafted gold jewellery from Chousala, Beed, since {establishedYear}.
             </p>
-            {WHATSAPP_NUMBER && (
+            {whatsappUrl && (
               <a
-                href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-label-sm"
@@ -43,7 +43,7 @@ export default function Footer() {
             <nav>
               <Link href="/about">Our Story</Link>
               <Link href="/contact">Contact Us</Link>
-              <Link href="/contact">Store Location</Link>
+              <a href={storeDirectionsUrl} target="_blank" rel="noopener noreferrer">Get Directions</a>
             </nav>
           </div>
 

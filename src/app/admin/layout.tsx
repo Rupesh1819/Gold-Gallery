@@ -103,7 +103,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </nav>
       </aside>
       <main className="admin-content">
-        <Navbar />
+        <Navbar showRateBadge />
         {children}
       </main>
     </div>

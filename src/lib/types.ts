@@ -7,6 +7,7 @@ export interface Ornament {
   weightGrams: number;
   category: "Necklace" | "Ring" | "Earring" | "Bracelet" | "Pendant" | "Bangle";
   imageUrl: string;
+  galleryImageUrls?: string[];
   inStock: boolean;
   isLimitedEdition: boolean;
   makingChargePercent: number;
@@ -26,7 +27,9 @@ export interface GoldRateSettings {
 
 // Calculated price result
 export interface PriceCalculation {
-  effectiveRate: number;    // INR per gram
-  estimatedPrice: number;   // Final price in INR
-  purityFactor: number;
+  effectiveRate: number;
+  goldValue: number;
+  makingCharge: number;
+  adjustment: number;
+  estimatedPrice: number;
 }

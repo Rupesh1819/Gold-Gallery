@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { Ornament } from "@/lib/types";
 import { useGoldPrice } from "@/context/GoldPriceContext";
+import { formatRupees } from "@/lib/pricing";
 import { Heart } from "lucide-react";
 
 function isNewArrival(createdAt: Date): boolean {
@@ -108,7 +109,7 @@ export default function JewelryCard({ ornament }: JewelryCardProps) {
           {loading ? (
             <span className="skeleton" style={{ width: "80px", height: "24px", display: "inline-block" }}></span>
           ) : (
-            `₹${priceCalc.estimatedPrice.toLocaleString("en-IN")}`
+            priceCalc ? formatRupees(priceCalc.estimatedPrice) : "Ask for price"
           )}
         </div>
       </div>

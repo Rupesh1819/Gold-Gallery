@@ -63,30 +63,28 @@ export async function getGoldRateSettings(
     .from("settings")
     .select("*")
     .eq("id", "gold_rate")
-    .single();
+    .maybeSingle();
 
-  if (error && error.code !== "PGRST116") {
+  if (error) {
     console.error("Error fetching settings:", error);
     throw error;
   }
 
-  const result = (data as GoldRateSettings) || {
-    manual_rate: 15200,
-    manual_rate_22k: 15200,
-    manual_rate_24k: undefined,
-    last_updated: new Date(),
-    updated_by: null,
-  };
+  if (!data) return null;
+  const result = data as GoldRateSettings;
 
-  // If 24K rate is not in a dedicated column, check if stored in updated_by JSON fallback
-  if (!result.manual_rate_24k && result.updated_by) {
+  // Read rates written with the legacy schema before both rate columns exist.
+  if (result.updated_by) {
     try {
       const parsed = JSON.parse(result.updated_by);
       if (parsed && typeof parsed.rate24k === "number" && parsed.rate24k > 0) {
-        result.manual_rate_24k = parsed.rate24k;
-        if (parsed.email) {
-          result.updated_by = parsed.email;
+        if (typeof parsed.rate22k === "number" && parsed.rate22k > 0) {
+          result.manual_rate_22k = parsed.rate22k;
+          result.manual_rate_24k = parsed.rate24k;
+        } else if (!result.manual_rate_24k) {
+          result.manual_rate_24k = parsed.rate24k;
         }
+        result.updated_by = typeof parsed.email === "string" ? parsed.email : null;
       }
     } catch {
       // Plain text email, ignore JSON parsing
@@ -99,7 +97,7 @@ export async function getGoldRateSettings(
 export async function updateGoldRateSettings(
   settings: Partial<GoldRateSettings>,
   client: SupabaseClient = supabase
-): Promise<void> {
+): Promise<string> {
   const nowIso = new Date().toISOString();
   const rate22 =
     typeof settings.manual_rate_22k === "number"
@@ -121,44 +119,48 @@ export async function updateGoldRateSettings(
     payload.manual_rate_24k = rate24;
   }
 
-  const { error } = await client
+  const { data, error } = await client
     .from("settings")
     .update(payload)
-    .eq("id", "gold_rate");
+    .eq("id", "gold_rate")
+    .select("last_updated")
+    .maybeSingle();
 
-  if (error) {
-    // If column doesn't exist in Supabase schema (PostgreSQL 42703, PostgREST PGRST204, or schema cache):
-    const isMissingColumn =
-      error.code === "42703" ||
-      error.code === "PGRST204" ||
-      (typeof error.message === "string" &&
-        (error.message.includes("schema cache") ||
-          error.message.includes("column")));
-
-    if (isMissingColumn) {
-      const metaPayload = JSON.stringify({
-        email: settings.updated_by || null,
-        rate24k: rate24 || 0,
-      });
-
-      const { error: errFallback } = await client
-        .from("settings")
-        .update({
-          manual_rate: rate22,
-          use_manual: true,
-          last_updated: nowIso,
-          updated_by: metaPayload,
-        })
-        .eq("id", "gold_rate");
-
-      if (errFallback) {
-        console.error("Fallback update failed:", errFallback);
-        throw errFallback;
-      }
-      return;
-    }
-
-    console.error("Error updating settings:", error);
-    throw error;
+  if (!error) {
+    if (!data) throw new Error("No gold rate settings were updated.");
+    return data.last_updated;
   }
+
+  const isMissingColumn = (error.code === "42703" || error.code === "PGRST204") &&
+    /manual_rate_(22k|24k)/.test(error.message);
+
+  if (isMissingColumn) {
+    const metaPayload = JSON.stringify({
+      email: settings.updated_by || null,
+      rate22k: rate22,
+      rate24k: rate24,
+    });
+
+    const { data: fallback, error: errFallback } = await client
+      .from("settings")
+      .update({
+        manual_rate: rate22,
+        use_manual: true,
+        last_updated: nowIso,
+        updated_by: metaPayload,
+      })
+      .eq("id", "gold_rate")
+      .select("last_updated")
+      .maybeSingle();
+
+    if (errFallback) {
+      console.error("Fallback update failed:", errFallback);
+      throw errFallback;
+    }
+    if (!fallback) throw new Error("No gold rate settings were updated.");
+    return fallback.last_updated;
+  }
+
+  console.error("Error updating settings:", error);
+  throw error;
 }

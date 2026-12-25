@@ -142,7 +142,6 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Atomically Update Database with authenticated user Supabase client
-    const nowIso = new Date().toISOString();
     const userSupabase = (await import("@supabase/supabase-js")).createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -155,13 +154,12 @@ export async function POST(req: NextRequest) {
       }
     );
 
-    await updateGoldRateSettings(
+    const lastUpdated = await updateGoldRateSettings(
       {
         manual_rate: parsed22k,
         manual_rate_22k: parsed22k,
         manual_rate_24k: parsed24k,
         use_manual: true,
-        last_updated: nowIso,
         updated_by: authData.user.email,
       },
       userSupabase
@@ -180,7 +178,7 @@ export async function POST(req: NextRequest) {
           purity: "999",
         },
       },
-      lastUpdated: nowIso,
+      lastUpdated,
       updatedBy: authData.user.email,
     });
   } catch (error) {

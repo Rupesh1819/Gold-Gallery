@@ -1,4 +1,5 @@
 "use client";
+import { establishedYear } from "@/lib/store";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -17,7 +18,7 @@ export default function AboutPage() {
           <div className="hero-eyebrow" style={{ color: "var(--color-gold)" }}>Our Story</div>
           <h1 className="text-display-md mb-6">Crafting Legacy,<br />One Jewel at a Time</h1>
           <p className="text-body-lg text-muted" style={{ maxWidth: "600px", margin: "0 auto" }}>
-            Since 1993, Shete Jewellers has been a trusted name in handcrafted gold jewelry.
+            Since {establishedYear}, Shete Jewellers has been a trusted name in handcrafted gold jewelry.
             Rooted in tradition and driven by artistry, we bring you pieces that transcend time.
           </p>
         </section>

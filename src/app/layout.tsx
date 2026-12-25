@@ -3,11 +3,11 @@ import "./globals.css";
 import { GoldPriceProvider } from "@/context/GoldPriceContext";
 import { ToastProvider } from "@/context/ToastContext";
 import ClientErrorBoundary from "@/components/ErrorBoundary";
+import { establishedYear } from "@/lib/store";
 
 export const metadata: Metadata = {
   title: "Shete Jewellers — Luxury Handcrafted Gold Jewelry",
-  description:
-    "Discover exquisite handcrafted gold jewelry at Shete Jewellers. Browse curated collections of necklaces, rings, earrings, bangles & more with real-time gold pricing. Celebrating luxury and artisanship since 1993.",
+  description: `Browse handcrafted gold jewellery, see today's store rates, and visit Shete Jewellers in Chousala, Beed. Established in ${establishedYear}.`,
   keywords: [
     "gold jewelry",
     "luxury jewelry",

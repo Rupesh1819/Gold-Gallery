@@ -2,9 +2,9 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import GoldTicker from "@/components/GoldTicker";
+import StoreActions from "@/components/StoreActions";
+import { storeAddress, storeEmail, storePhone } from "@/lib/store";
 import { MapPin, Phone, Mail, Clock } from "lucide-react";
-
-const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
 
 export default function ContactPage() {
   return (
@@ -30,38 +30,24 @@ export default function ContactPage() {
                 <h3 className="text-label-lg mb-2">Store Address</h3>
                 <p className="text-body-md text-muted">
                   Shete Jewellers<br />
-                  Near Mahadev Mandir,Chousala, Beed<br />
-                  Maharashtra, India
+                  {storeAddress}
                 </p>
               </div>
             </div>
 
-            <div className="contact-info-card">
+            {storePhone && <div className="contact-info-card">
               <div className="contact-info-icon"><Phone size={20} /></div>
               <div>
                 <h3 className="text-label-lg mb-2">Phone</h3>
-                <p className="text-body-md text-muted">
-                  {WHATSAPP_NUMBER ? `+${WHATSAPP_NUMBER.slice(0, 2)} ${WHATSAPP_NUMBER.slice(2)}` : "+91 XXXX XXXXXX"}
-                </p>
-                {WHATSAPP_NUMBER && (
-                  <a
-                    href={`https://wa.me/${WHATSAPP_NUMBER}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-label-sm"
-                    style={{ color: "#25D366", marginTop: "4px", display: "inline-block" }}
-                  >
-                    Chat on WhatsApp →
-                  </a>
-                )}
+                <a className="text-body-md" href={`tel:${storePhone}`}>{storePhone}</a>
               </div>
-            </div>
+            </div>}
 
             <div className="contact-info-card">
               <div className="contact-info-icon"><Mail size={20} /></div>
               <div>
                 <h3 className="text-label-lg mb-2">Email</h3>
-                <p className="text-body-md text-muted">info@shetejewellers.com</p>
+                <a className="text-body-md" href={`mailto:${storeEmail}`}>{storeEmail}</a>
               </div>
             </div>
 
@@ -77,24 +63,10 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* Map placeholder / Contact form */}
           <div>
-            <div style={{
-              background: "var(--color-surface-container)",
-              border: "var(--border-hairline)",
-              padding: "var(--space-8)",
-              textAlign: "center",
-              minHeight: "300px",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "var(--space-4)",
-              marginBottom: "var(--space-6)"
-            }}>
-              <MapPin size={40} style={{ color: "var(--color-gold)" }} />
-              <h3 className="text-headline-md">Find Us</h3>
-              <p className="text-body-md text-muted">Visit our store for the full experience of our curated collection.</p>
+            <div className="contact-directions">
+              <h2 className="text-headline-md">Find us in Chousala</h2>
+              <StoreActions />
             </div>
 
             {/* Quick contact form */}
@@ -106,20 +78,20 @@ export default function ContactPage() {
                   const form = e.target as HTMLFormElement;
                   const name = (form.elements.namedItem("name") as HTMLInputElement).value;
                   const message = (form.elements.namedItem("message") as HTMLTextAreaElement).value;
-                  window.open(`mailto:info@shetejewellers.com?subject=Inquiry from ${name}&body=${encodeURIComponent(message)}`);
+                  window.location.href = `mailto:${storeEmail}?subject=${encodeURIComponent(`Inquiry from ${name}`)}&body=${encodeURIComponent(message)}`;
                 }}
                 style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}
               >
                 <div className="input-group">
-                  <label className="input-label">Your Name</label>
-                  <input type="text" name="name" required className="input-field" />
+                  <label className="input-label" htmlFor="contact-name">Your Name</label>
+                  <input id="contact-name" type="text" name="name" required className="input-field" />
                 </div>
                 <div className="input-group">
-                  <label className="input-label">Message</label>
-                  <textarea name="message" required className="input-field" rows={4}></textarea>
+                  <label className="input-label" htmlFor="contact-message">Message</label>
+                  <textarea id="contact-message" name="message" required className="input-field" rows={4}></textarea>
                 </div>
                 <button type="submit" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
-                  Send Message
+                  Open Email App
                 </button>
               </form>
             </div>

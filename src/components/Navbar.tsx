@@ -5,15 +5,15 @@ import Image from "next/image";
 import { useGoldPrice } from "@/context/GoldPriceContext";
 import { TrendingUp, Menu, X } from "lucide-react";
 
-export default function Navbar() {
-  const { rate22k, rate24k, effectiveRatePerGram, loading } = useGoldPrice();
+export default function Navbar({ showRateBadge = false }: { showRateBadge?: boolean }) {
+  const { rate22k, rate24k, loading } = useGoldPrice();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const priceBadgeText = loading
-    ? "—"
-    : rate22k > 0 && rate24k > 0
-    ? `22K: ₹${rate22k.toLocaleString("en-IN")}/g · 24K: ₹${rate24k.toLocaleString("en-IN")}/g`
-    : `₹${(rate22k || effectiveRatePerGram).toLocaleString("en-IN")}/g`;
+  const priceLabels = [
+    rate22k > 0 && `22K: ₹${rate22k.toLocaleString("en-IN")}/g`,
+    rate24k > 0 && `24K: ₹${rate24k.toLocaleString("en-IN")}/g`,
+  ].filter(Boolean);
+  const priceBadgeText = loading ? "Loading rates…" : priceLabels.join(" · ") || "Rates unavailable";
 
   return (
     <>
@@ -25,8 +25,8 @@ export default function Navbar() {
               <Image
                 src="/logo.png"
                 alt="Shete Jewellers"
-                width={200}
-                height={70}
+                width={176}
+                height={78}
                 className="navbar-logo"
                 style={{ objectFit: "contain" }}
                 priority
@@ -43,11 +43,11 @@ export default function Navbar() {
 
             {/* Gold Price Badge */}
             <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-              <div className="price-badge">
+              {showRateBadge && <div className="price-badge">
                 <div className="price-dot" />
                 <TrendingUp size={12} />
                 <span>{priceBadgeText}</span>
-              </div>
+              </div>}
 
               {/* Mobile toggle */}
               <button
@@ -71,11 +71,11 @@ export default function Navbar() {
         <Link href="/about" className="nav-link" onClick={() => setMobileOpen(false)}>About</Link>
         <Link href="/contact" className="nav-link" onClick={() => setMobileOpen(false)}>Contact</Link>
         <Link href="/admin" className="nav-link" onClick={() => setMobileOpen(false)}>Admin</Link>
-        <div className="price-badge" style={{ marginTop: "var(--space-4)" }}>
+        {showRateBadge && <div className="price-badge" style={{ marginTop: "var(--space-4)" }}>
           <div className="price-dot" />
           <TrendingUp size={12} />
           <span>{priceBadgeText}</span>
-        </div>
+        </div>}
       </div>
     </>
   );
