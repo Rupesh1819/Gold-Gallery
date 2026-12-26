@@ -1,8 +1,7 @@
 "use client";
 import { supabase } from "@/lib/supabase";
 import { User } from "@supabase/supabase-js";
-
-export const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL!;
+import { isAuthorizedAdminEmail } from "@/lib/admin-access";
 
 export async function signInWithEmail(email: string, pass: string): Promise<User> {
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -20,5 +19,5 @@ export async function signOut(): Promise<void> {
 
 export function isAdmin(user: User | null): boolean {
   if (!user) return false;
-  return user.email === ADMIN_EMAIL;
+  return isAuthorizedAdminEmail(user.email);
 }

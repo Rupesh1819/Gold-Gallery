@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { getGoldRateSettings, updateGoldRateSettings } from "@/lib/database";
-import { ADMIN_EMAIL } from "@/lib/auth";
+import { isAuthorizedAdminEmail } from "@/lib/admin-access";
 
 export const dynamic = "force-dynamic";
 
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (authData.user.email !== ADMIN_EMAIL) {
+    if (!isAuthorizedAdminEmail(authData.user.email)) {
       return NextResponse.json(
         {
           success: false,
