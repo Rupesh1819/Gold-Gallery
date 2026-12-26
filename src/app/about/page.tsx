@@ -12,11 +12,10 @@ export default function AboutPage() {
       <GoldTicker />
       <Navbar />
 
-      <main className="container">
+      <main className="container storefront-secondary">
         {/* Hero */}
         <section className="about-hero">
-          <div className="hero-eyebrow" style={{ color: "var(--color-gold)" }}>Our Story</div>
-          <h1 className="text-display-md mb-6">Crafting Legacy,<br />One Jewel at a Time</h1>
+          <h1 className="storefront-heading mb-6">Our Story</h1>
           <p className="text-body-lg text-muted" style={{ maxWidth: "600px", margin: "0 auto" }}>
             Since {establishedYear}, Shete Jewellers has been a trusted name in handcrafted gold jewelry.
             Rooted in tradition and driven by artistry, we bring you pieces that transcend time.

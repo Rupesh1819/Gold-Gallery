@@ -12,10 +12,9 @@ export default function ContactPage() {
       <GoldTicker />
       <Navbar />
 
-      <main className="container section">
+      <main className="container section storefront-secondary">
         <div className="text-center mb-8">
-          <div className="hero-eyebrow" style={{ color: "var(--color-gold)" }}>Get in Touch</div>
-          <h1 className="text-display-md mb-4">Visit Our Store</h1>
+          <h1 className="storefront-heading mb-4">Visit Our Store</h1>
           <p className="text-body-lg text-muted" style={{ maxWidth: "560px", margin: "0 auto" }}>
             We would love to welcome you. Visit us in person or reach out through any of the channels below.
           </p>

@@ -4,8 +4,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { useGoldPrice } from "@/context/GoldPriceContext";
 import { TrendingUp, Menu, X } from "lucide-react";
+import StorefrontHeader from "@/components/StorefrontHeader";
+import logo from "../../public/logo.png";
 
 export default function Navbar({ showRateBadge = false }: { showRateBadge?: boolean }) {
+  return showRateBadge ? <AdminNavbar /> : <StorefrontHeader />;
+}
+
+function AdminNavbar() {
   const { rate22k, rate24k, loading } = useGoldPrice();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -23,7 +29,7 @@ export default function Navbar({ showRateBadge = false }: { showRateBadge?: bool
             {/* Brand */}
             <Link href="/" className="navbar-brand" style={{ display: "flex", alignItems: "center" }}>
               <Image
-                src="/logo.png"
+                src={logo}
                 alt="Shete Jewellers"
                 width={176}
                 height={78}
@@ -43,11 +49,11 @@ export default function Navbar({ showRateBadge = false }: { showRateBadge?: bool
 
             {/* Gold Price Badge */}
             <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-              {showRateBadge && <div className="price-badge">
+              <div className="price-badge">
                 <div className="price-dot" />
                 <TrendingUp size={12} />
                 <span>{priceBadgeText}</span>
-              </div>}
+              </div>
 
               {/* Mobile toggle */}
               <button
@@ -71,11 +77,11 @@ export default function Navbar({ showRateBadge = false }: { showRateBadge?: bool
         <Link href="/about" className="nav-link" onClick={() => setMobileOpen(false)}>About</Link>
         <Link href="/contact" className="nav-link" onClick={() => setMobileOpen(false)}>Contact</Link>
         <Link href="/admin" className="nav-link" onClick={() => setMobileOpen(false)}>Admin</Link>
-        {showRateBadge && <div className="price-badge" style={{ marginTop: "var(--space-4)" }}>
+        <div className="price-badge" style={{ marginTop: "var(--space-4)" }}>
           <div className="price-dot" />
           <TrendingUp size={12} />
           <span>{priceBadgeText}</span>
-        </div>}
+        </div>
       </div>
     </>
   );

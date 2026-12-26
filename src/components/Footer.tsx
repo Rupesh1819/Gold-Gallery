@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { establishedYear, getWhatsAppUrl, storeDirectionsUrl } from "@/lib/store";
+import logo from "../../public/logo.png";
 
 export default function Footer() {
   const whatsappUrl = getWhatsAppUrl();
@@ -13,7 +14,7 @@ export default function Footer() {
           <div className="footer-brand-col">
             <Link href="/" style={{ display: 'inline-block', marginBottom: 'var(--space-6)' }}>
               <Image
-                src="/logo.png"
+                src={logo}
                 alt="Shete Jewellers"
                 width={172}
                 height={76}
@@ -52,7 +53,8 @@ export default function Footer() {
             <h3 className="text-label-lg" style={{ color: 'var(--color-gold)', marginBottom: 'var(--space-4)' }}>Promises & Policies</h3>
             <nav>
               <Link href="/about">Our Promises</Link>
-              <Link href="/">Browse Catalog</Link>
+              <Link href="/#collection">Browse Jewellery</Link>
+              <Link href="/admin">Admin</Link>
             </nav>
           </div>
 

@@ -142,7 +142,7 @@ export default function OrnamentDetailPage() {
       <GoldTicker />
       <Navbar />
 
-      <main style={{ paddingTop: "var(--space-12)", paddingBottom: "var(--space-16)" }}>
+      <main className="storefront-product" style={{ paddingTop: "var(--space-12)", paddingBottom: "var(--space-16)" }}>
         <div className="container">
           {/* Breadcrumb */}
           <nav className="text-label-sm text-muted mb-8" style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
@@ -190,7 +190,7 @@ export default function OrnamentDetailPage() {
                 <span>{ornament.weightGrams}g</span>
               </div>
 
-              <h1 className="text-display-md" style={{ lineHeight: "1.15" }}>{ornament.name}</h1>
+              <h1 className="storefront-heading">{ornament.name}</h1>
 
               {/* Price */}
               <div style={{ padding: "var(--space-4) 0", borderTop: "var(--border-hairline)", borderBottom: "var(--border-hairline)" }}>

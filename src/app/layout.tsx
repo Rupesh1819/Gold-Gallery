@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./storefront.css";
 import { GoldPriceProvider } from "@/context/GoldPriceContext";
 import { ToastProvider } from "@/context/ToastContext";
 import ClientErrorBoundary from "@/components/ErrorBoundary";
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <meta name="theme-color" content="#D4AF37" />
+        <meta name="theme-color" content="#2e1527" />
       </head>
       <body>
         <ToastProvider>
