@@ -137,7 +137,7 @@ body:has(.store-header) { background: var(--shop-paper); color: var(--shop-ink);
 .storefront-collections .storefront-heading { text-align: center; }
 .storefront-collection-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(14px, 2.5vw, 32px); }
 .storefront-collection-feature { display: grid; grid-template-rows: 1fr auto; background: var(--shop-paper); color: var(--shop-ink); }
-.storefront-collection-photo { position: relative; aspect-ratio: 4 / 3; min-height: 0; background: #f3e8d9; overflow: hidden; }
+.storefront-collection-photo { position: relative; aspect-ratio: 3 / 2; min-height: 0; background: #f3e8d9; overflow: hidden; }
 .storefront-collection-photo img { object-fit: contain !important; mix-blend-mode: multiply; transition: transform .35s ease; }
 .storefront-collection-feature:hover img { transform: scale(1.04); }
 .storefront-collection-caption {
