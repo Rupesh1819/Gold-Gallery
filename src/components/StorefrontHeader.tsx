@@ -1,28 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin, Menu, Search } from "lucide-react";
+import { MapPin, Search } from "lucide-react";
 import { categoryHref, jewelleryCategories } from "@/lib/catalogue";
 import logo from "../../public/logo.png";
+import MobileBottomNav from "@/components/MobileBottomNav";
 
 export default function StorefrontHeader() {
   return (
+    <>
     <header className="store-header">
       <div className="container store-masthead">
         <div className="store-masthead-start">
-          <details className="store-mobile-menu">
-            <summary aria-label="Browse menu"><Menu size={23} aria-hidden="true" /></summary>
-            <nav aria-label="Mobile navigation" onClick={event => {
-              if (event.target instanceof Element && event.target.closest("a")) {
-                event.currentTarget.closest("details")?.removeAttribute("open");
-              }
-            }}>
-              <Link href="/">Home</Link>
-              <a href="/#shop-by-category">Shop by Category</a>
-              <Link href="/about">Our Story</Link>
-              <Link href="/contact">Visit Our Store</Link>
-              <Link href="/admin">Admin</Link>
-            </nav>
-          </details>
           <Link className="store-story-link" href="/about">Our Story</Link>
         </div>
         <Link href="/" className="store-mark">
@@ -42,5 +30,7 @@ export default function StorefrontHeader() {
         </div>
       </nav>
     </header>
+    <MobileBottomNav />
+    </>
   );
 }
