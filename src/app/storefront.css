@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@500;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap');
 
 :root {
   --shop-ink: #382431;
@@ -9,7 +9,7 @@
   --shop-gold: #efd4a0;
   --shop-line: #e5d7c6;
   --shop-serif: 'Cormorant Garamond', Georgia, serif;
-  --shop-display-serif: 'Playfair Display', Georgia, serif;
+  --shop-display-serif: 'Bodoni Moda', 'Times New Roman', serif;
 }
 
 html:has(.store-header) { scroll-padding-top: 116px; }
@@ -101,13 +101,13 @@ body:has(.store-header) { background: var(--shop-paper); color: var(--shop-ink);
 }
 .storefront-hero-since::before { content: ''; display: inline-block; width: 34px; height: 2px; background: #f1ce82; }
 .storefront-hero h1 {
-  font: 800 clamp(58px, 6.1vw, 100px)/.9 var(--shop-display-serif);
+  font: 600 clamp(58px, 6.1vw, 100px)/.94 var(--shop-display-serif);
   letter-spacing: -.055em;
   margin: 21px 0 20px;
   color: #fff6e9;
-  text-shadow: 0 3px 24px #1608114d;
+  text-shadow: 0 2px 18px #16081133;
 }
-.storefront-hero h1 em { font-weight: 700; color: #f3d18e; }
+.storefront-hero h1 em { font-weight: 500; color: #f3d18e; }
 .storefront-hero-copy > p:last-of-type { max-width: 35ch; color: #fff0f4; font-weight: 500; }
 .storefront-hero-actions { align-items: center; gap: 14px 22px; }
 .storefront-hero-actions .btn-primary {
